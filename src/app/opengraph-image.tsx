@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "Tokenwise AI: audit subscriptions and find potential savings";
+export const alt = "Tokenwise: audit subscriptions and find potential savings";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -21,7 +21,7 @@ export default function Image() {
         }}
       >
         <div style={{ display: "flex", fontSize: 34, fontWeight: 700, color: "#047857" }}>
-          tokenwiseAI
+          Tokenwise
         </div>
         <div style={{ marginTop: 34, fontSize: 66, lineHeight: 1.08, fontWeight: 700, maxWidth: 940 }}>
           Audit your AI software spend.

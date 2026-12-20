@@ -97,7 +97,7 @@ export async function POST(request: NextRequest) {
         body: JSON.stringify({
           from,
           to: [lead.email],
-          subject: "Your Tokenwise AI spend audit",
+          subject: "Your Tokenwise spend audit",
           text: `Your audit request is recorded. Based on the figures you entered, possible savings are $${lead.monthlySavings.toFixed(2)} per month ($${lead.annualSavings.toFixed(2)} per year). This is an estimate, not a guaranteed saving. Verify prices and terms with each vendor.${lead.marketingConsent ? " You opted in to occasional Credex updates about relevant savings opportunities and major product updates." : " You did not opt in to Credex marketing updates."}`,
         }),
       });

@@ -17,7 +17,7 @@ export default function Home() {
   return (
     <main className="min-h-screen bg-[#f7faf9] text-slate-950">
       <nav className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200/80 bg-white/90 px-5 backdrop-blur-xl md:px-12">
-        <Link href="/" className="text-xl font-extrabold tracking-tight">tokenwise<span className="text-emerald-700">AI</span></Link>
+        <Link href="/" aria-label="Tokenwise home" className="text-[1.35rem] font-semibold tracking-[-0.055em] text-slate-950"><span>Token</span><span className="text-emerald-700">wise</span></Link>
         <a href="#how-it-works" className="hidden text-sm text-slate-600 md:block">How it works</a>
         <Link href="/analyze" className="rounded-lg bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-slate-950/15 transition hover:-translate-y-0.5 hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">Start a free audit →</Link>
       </nav>
@@ -54,7 +54,7 @@ export default function Home() {
 
       <section className="mx-5 my-10 rounded-3xl border border-emerald-100 bg-gradient-to-br from-white via-emerald-50 to-sky-50 px-5 py-16 text-center shadow-sm md:mx-auto md:my-14 md:max-w-6xl"><p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-800">Start with your actual invoice</p><h2 className="mx-auto mt-3 max-w-2xl text-3xl font-bold tracking-tight text-slate-950">A clear audit begins with the seats you really use.</h2><p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-slate-600">Enter what you pay. Review every reason and source. Keep control of the final plan decision.</p><Link href="/analyze" className="mt-7 inline-flex rounded-xl bg-emerald-800 px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-emerald-900/15 transition hover:-translate-y-0.5 hover:bg-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">Start your audit →</Link></section>
 
-      <footer className="flex flex-wrap items-center justify-between gap-4 px-5 py-7 text-xs text-slate-500 md:px-12"><Link href="/" className="font-extrabold text-slate-900">tokenwise<span className="text-emerald-700">AI</span></Link><Link href="/privacy" className="underline">Privacy</Link><span>Prices checked 20 Dec 2026 · Verify with vendors before renewal.</span></footer>
+      <footer className="flex flex-wrap items-center justify-between gap-4 px-5 py-7 text-xs text-slate-500 md:px-12"><Link href="/" aria-label="Tokenwise home" className="text-base font-semibold tracking-[-0.045em] text-slate-950"><span>Token</span><span className="text-emerald-700">wise</span></Link><Link href="/privacy" className="underline">Privacy</Link><span>Prices checked 20 Dec 2026 · Verify with vendors before renewal.</span></footer>
     </main>
   );
 }
