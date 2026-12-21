@@ -2,29 +2,29 @@
 
 ## Hero
 
-**Headline (7 words):** Know what your AI stack is costing you.
+**Headline (9 words):** Find the cost of your LLM workload.
 
-**Subheadline (22 words):** Audit seats, plans, and published prices across your team’s AI tools. Find possible savings without pretending a cheaper plan fits when it doesn’t.
+**Subheadline (21 words):** Estimate API spend from your request mix, compare lower-cost models, and inspect batch, cache, routing, and capacity assumptions before switching.
 
-**Primary CTA:** Audit my AI subscriptions
+**Primary CTA:** Estimate my LLM costs
 
 ## Social proof
 
-No customer logos or testimonials are available yet. Do not publish a testimonial until a real user approves the quote. The landing page uses an illustrative interface only; its example spend is labelled and no sample savings are presented as a real result.
+No customer logos, testimonials, or measured savings are available. Use a clearly labelled illustrative price snapshot only; do not imply that the example costs are customer results.
 
 ## FAQ
 
-### What tools can I audit?
-The current catalogue covers Cursor, Claude, ChatGPT, GitHub Copilot, Windsurf, and Perplexity. It compares published seat plans, not every add-on or usage charge.
+### What does Tokenwise calculate?
+It estimates monthly and annual API spend from request count, average input/output tokens, and the local public price catalogue. It can also model user-entered batch, cache, routing, model tier, and capacity assumptions.
 
-### How is savings calculated?
-The estimate compares the per-seat invoice amount you enter with possible unused-seat reductions, lower same-vendor plans that fit the features you selected, and alternatives you explicitly choose to evaluate. It does not include taxes, negotiated contracts, variable usage, or cancellation fees.
+### How accurate is the estimate?
+It is arithmetic on the values you enter, not an invoice prediction. Real cost depends on provider pricing, tokenization, retries, cache matches, batch eligibility, regional rates, contract terms, and actual quality requirements. Validate the inputs against provider usage data.
 
-### Are alternative tools guaranteed to work as well?
-No. The app only compares broad categories. You must verify workflow, quality, privacy, limits, migration effort, and contract needs before switching.
+### Is my data stored?
+Manual calculation runs in the browser. “Save on this device” stores form inputs in local storage. If you press the plain-English intake button, the description is sent to OpenAI for extraction but is not intentionally stored by Tokenwise. Do not include secrets or confidential prompts.
 
-### Does the estimate include a Credex discount?
-No. Credex pricing depends on current availability and a quote. The audit can point you to Credex when potential plan savings are high, but it does not invent a discount.
+### Does a benchmark score prove a cheaper model will work?
+No. Linked benchmark scores are broad evidence and may use different model settings. Test candidates against representative prompts and your own quality, latency, privacy, and safety bar.
 
-### Do I need to share my audit?
-No. You can calculate privately. If you copy a share link, it includes tool names, plans, seat counts, price inputs, and the audit ID, but excludes contact details. Anyone with the link can read those values.
+### Does Tokenwise include a Credex discount?
+No. The committed-capacity number is a clearly labelled illustrative 20% scenario based on the assignment assumption. Any real Credex rate, availability, and contract terms must come from a current quote.

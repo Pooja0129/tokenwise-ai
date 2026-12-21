@@ -1,13 +1,13 @@
 # Tokenwise
 
-Tokenwise is an early LLM API cost estimator for engineers and founders who want to understand the token cost of their workloads. Enter a model, monthly request volume, and average input/output tokens to calculate a transparent estimate using public USD list prices.
+Tokenwise estimates monthly LLM API spend from request volume and input/output tokens, then shows lower-priced models and cost levers worth testing. It is for engineers and founders who want to inspect assumptions before changing a workload.
 
-## Live demo
+## Live app and source
 
 - Deployed app: [Tokenwise](https://tokenwise-ai-two.vercel.app)
-- Public repository: [GitHub](https://github.com/Pooja0129/tokenwise-ai)
-- Screenshots: add at least three current screenshots before submission.
-- Demo video: add a short walkthrough link before submission.
+- Public repository: [github.com/Pooja0129/tokenwise-ai](https://github.com/Pooja0129/tokenwise-ai)
+- Current screenshots: **add at least three before submission**.
+- Walkthrough video: **record and add its link before submission**.
 
 ## Quick start
 
@@ -18,28 +18,51 @@ npm ci
 npm run dev
 ```
 
-Open `http://localhost:3000`. The calculator currently works without API keys or a database connection. Its estimate runs deterministically in the browser from the model catalogue in `src/lib/llm-catalogue.ts`.
+Open `http://localhost:3000`. Manual workload calculation works without API keys or a database. The arithmetic is deterministic TypeScript in `src/lib/llm-cost-engine.ts`.
 
-## Environment variables
+## Optional ChatGPT intake setup
 
-No environment variables are required for the current workload calculator. Lead storage, transactional email, and plain-English AI intake are not implemented in this current slice.
+The user can describe workloads in plain English and review editable fields before calculation. This uses the OpenAI Responses API from a server route; an API key is never sent to the browser. ChatGPT intake is optional. Manual entry continues to work when OpenAI is unavailable.
 
-## Decisions
+1. Copy `.env.example` to `.env.local`.
+2. Add `OPENAI_API_KEY` to `.env.local` and to Vercel Production variables.
+3. Add `SUPABASE_URL` and a server-only `SUPABASE_SECRET_KEY` (or legacy service-role key) in the same places. These are required for the shared daily request cap.
+4. Run `supabase/workload-intake-budget.sql` in the Supabase SQL Editor once.
+5. Redeploy after changing Vercel variables and test the intake with a non-sensitive sample.
 
-1. Use deterministic TypeScript for arithmetic so the same inputs always produce the same estimate.
-2. Show the published model price source next to each selected model so users can check the rate.
-3. Label less expensive models as candidates to evaluate instead of claiming they will meet a user's quality bar.
-4. Save draft inputs in the user's browser, with no account required.
-5. Apply published batch and prompt-cache rates only when a workload line provides the matching eligibility and reuse assumptions.
+The intake limits descriptions to 6,000 characters, responses to 1,200 output tokens, requests to 8 per IP per hour, and total calls to 50 per UTC day through an atomic Supabase counter. There is no API call if the global budget service is missing or unavailable. The daily request cap is designed to keep the fixed GPT-6.2 Sol example below the assignment's $5/day ceiling at the listed prices; recheck pricing before changing the intake model or limits.
 
-## Current scope and gaps
+## Decisions and trade-offs
 
-The calculator is the first product slice: manual workload input, monthly/annual list-price cost, batch and prompt-cache estimates for selected providers, and a short list of lower-priced candidates. It does not calculate workload-specific model quality fit, routing savings, or committed capacity. Plain-English LLM intake, report persistence and public share URLs, transactional email, abuse protection, and the assignment's remaining evidence documents are still to be completed. Do not present those as implemented. Where an exact model match is available, alternatives include Artificial Analysis Intelligence Index v5.1 context; this does not establish that the model meets a user's quality bar. See [`QUALITY_SOURCES.md`](QUALITY_SOURCES.md).
+1. Keep all cost calculations deterministic; use the LLM only to turn a description into fields for review.
+2. Make the AI call opt-in and server-side. If configuration or schema validation fails, return to manual entry without calculating from an invalid result.
+3. Filter lower-priced options by task-specific quality tier and label the remaining benchmark evidence as broad context, not a guarantee.
+4. Apply model change, routing, batch, cache, and a hypothetical capacity discount in sequence so overlapping request savings are not added twice.
+5. Use a shared Supabase daily call counter plus per-IP throttling and strict input/output bounds to limit AI cost and abuse.
 
-## Price notes
+## Important files
 
-Prices are USD list-rate snapshots checked on 2026-12-21. They are not quotes. Some providers have time-of-day rates, temporary rates, preview models, or input thresholds, all of which need clearer handling before the final submission. See [`PRICING_SOURCES.md`](PRICING_SOURCES.md).
+- [`ARCHITECTURE.md`](ARCHITECTURE.md): system flow, data boundaries, and scale plan.
+- [`PRICING_SOURCES.md`](PRICING_SOURCES.md): model prices, source URLs, and cache assumptions.
+- [`MODEL_TIERS.md`](MODEL_TIERS.md): task-specific quality floors and model placement reasoning.
+- [`QUALITY_SOURCES.md`](QUALITY_SOURCES.md): benchmark citations and limitations.
+- [`PROMPTS.md`](PROMPTS.md): intake prompt, output shape, and validation decisions.
+- [`TESTS.md`](TESTS.md): automated test inventory and run command.
+- [`BUILD_LOG.md`](BUILD_LOG.md): dated work log; owner must complete the remaining days/hours honestly.
+- [`RETRO.md`](RETRO.md): reflection draft requiring the owner's review and self-ratings.
 
-## Deployment
+## Current limits and remaining submission work
 
-The app is deployed at [tokenwise-ai-two.vercel.app](https://tokenwise-ai-two.vercel.app). Pushes to the connected GitHub `main` branch trigger Vercel deployment. Verify the live workload flow after deploying changes.
+Price estimates use the local USD catalogue; the app does not read provider usage or invoices. Quality tiers and routing percentages are assumptions that need evaluation on representative requests. Caching and batch behavior may vary by provider, region, and workload. The committed-capacity figure is an illustrative flat 20% scenario, not a quote.
+
+Lead capture, email delivery, saved server-side reports, and unique shareable result URLs are not yet implemented in this estimator. Add three current screenshots, a short walkthrough video, the remaining honest work-log entries, completed reflection, and three real customer conversations before treating the submission as complete. No interview content or hours should be invented.
+
+## Checks
+
+```bash
+npm run lint
+npm test
+npm run build
+```
+
+GitHub Actions runs lint, tests, and build on pushes to `main` and pull requests. Before submission, confirm the remote run is green and verify the deployed Lighthouse mobile scores: Performance at least 85, Accessibility at least 90, and Best Practices at least 90.

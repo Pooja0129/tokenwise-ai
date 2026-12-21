@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getModel, getModelsForProvider, PROVIDERS, type ProviderId } from "@/lib/llm-catalogue";
 import { estimateWorkload, type QualityNeed, type TaskType, type WorkloadLine, type WorkloadReport } from "@/lib/llm-cost-engine";
+import { createShareToken } from "@/lib/share-codec";
 
-const STORAGE_KEY = "tokenwise-llm-workload-v2";
+const STORAGE_KEY = "tokenwise-llm-workload-v3";
 const initialLine = (): WorkloadLine => ({
   id: "line-1",
   modelId: "gpt-6.2-sol",
@@ -18,6 +19,7 @@ const initialLine = (): WorkloadLine => ({
   cacheHitPercent: 70,
   cacheRefreshesPerMonth: 30,
   batchEligiblePercent: 20,
+  routingEligiblePercent: 0,
 });
 
 function validStoredLines(value: unknown): value is WorkloadLine[] {
@@ -35,7 +37,8 @@ function validStoredLines(value: unknown): value is WorkloadLine[] {
       && typeof line.repeatedPrefixPercent === "number"
       && typeof line.cacheHitPercent === "number"
       && Number.isSafeInteger(line.cacheRefreshesPerMonth)
-      && typeof line.batchEligiblePercent === "number";
+      && typeof line.batchEligiblePercent === "number"
+      && typeof line.routingEligiblePercent === "number";
   });
 }
 
@@ -62,22 +65,30 @@ export default function LLMOptimizer() {
   const [report, setReport] = useState<WorkloadReport | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [description, setDescription] = useState("");
+  const [intakeBusy, setIntakeBusy] = useState(false);
+  const [intakeReview, setIntakeReview] = useState<string[]>([]);
+  const [shareLink, setShareLink] = useState("");
 
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (!stored) return;
-      const parsed: unknown = JSON.parse(stored);
-      if (validStoredLines(parsed)) setLines(parsed);
-    } catch {
-      localStorage.removeItem(STORAGE_KEY);
-    }
+    const timer = window.setTimeout(() => {
+      try {
+        const stored = localStorage.getItem(STORAGE_KEY);
+        if (!stored) return;
+        const parsed: unknown = JSON.parse(stored);
+        if (validStoredLines(parsed)) setLines(parsed);
+      } catch {
+        localStorage.removeItem(STORAGE_KEY);
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   function update(id: string, patch: Partial<WorkloadLine>) {
     setLines((current) => current.map((line) => line.id === id ? { ...line, ...patch } : line));
     setReport(null);
     setNotice("");
+    setShareLink("");
   }
 
   function calculate() {
@@ -99,6 +110,38 @@ export default function LLMOptimizer() {
     }
   }
 
+  async function interpretWorkload() {
+    setIntakeBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch("/api/workload-intake", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ description }),
+      });
+      const result: unknown = await response.json();
+      if (!response.ok || !result || typeof result !== "object") {
+        const message = result && typeof result === "object" && typeof (result as { error?: unknown }).error === "string"
+          ? (result as { error: string }).error
+          : "OpenAI could not structure this description. Please use the manual form.";
+        throw new Error(message);
+      }
+      const parsed = result as { lines?: unknown; inferredFields?: unknown; notes?: unknown };
+      if (!Array.isArray(parsed.lines) || !validStoredLines(parsed.lines)) throw new Error("OpenAI returned values that need manual entry instead.");
+      setLines(parsed.lines);
+      setReport(null);
+      const inferredFields = Array.isArray(parsed.inferredFields) ? parsed.inferredFields.filter((item): item is string => typeof item === "string") : [];
+      const notes = Array.isArray(parsed.notes) ? parsed.notes.filter((item): item is string => typeof item === "string") : [];
+      setIntakeReview([...inferredFields.map((field) => `Please verify: ${field}`), ...notes]);
+      setNotice(`ChatGPT prepared ${parsed.lines.length} workload line${parsed.lines.length === 1 ? "" : "s"}. Review and correct every field below before calculating.`);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "ChatGPT intake is unavailable. Continue with the manual form.");
+    } finally {
+      setIntakeBusy(false);
+    }
+  }
+
   const fieldClass = "mt-2 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-sm text-slate-900 outline-none transition focus:border-emerald-700 focus:ring-4 focus:ring-emerald-100";
 
   return (
@@ -115,7 +158,15 @@ export default function LLMOptimizer() {
           <strong>Example inputs are prefilled.</strong> Change them to match your workload. Prices are public USD list rates checked December 21, 2026; actual bills can differ by region, contract, caching, batch eligibility, and provider usage rules.
         </div>
 
-        {notice && <p role="status" className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">{notice}</p>}
+        <section className="mt-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="plain-intake-title">
+          <h2 id="plain-intake-title" className="text-lg font-semibold">Describe it in your own words</h2>
+          <p className="mt-1 text-sm leading-6 text-slate-600">ChatGPT can turn a short workload description into editable form fields. Check every number and model before calculating. If OpenAI is not configured or fails, the manual form below still works.</p>
+          <label htmlFor="workload-description" className="mt-4 block text-sm font-medium">Workload description</label>
+          <textarea id="workload-description" maxLength={6000} rows={4} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Example: Our support chat handles about 40,000 requests each month. It uses GPT-6.2 Sol, around 1,500 input and 400 output tokens per request, and the system prompt repeats on most requests." className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-sm leading-6 outline-none focus:border-emerald-700 focus:ring-4 focus:ring-emerald-100" />
+          <div className="mt-3 flex flex-wrap items-center gap-3"><button type="button" disabled={intakeBusy || description.trim().length < 10} onClick={interpretWorkload} className="rounded-xl bg-slate-950 px-4 py-3 text-sm font-semibold text-white hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-50">{intakeBusy ? "Asking ChatGPT…" : "Turn description into fields"}</button><span className="text-xs text-slate-500">Your description is sent to OpenAI only when you press this button, and is not saved by Tokenwise.</span></div>
+        </section>
+
+        {notice && <div role="status" className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900"><p>{notice}</p>{intakeReview.length > 0 && <ul className="mt-2 list-inside list-disc">{intakeReview.map((item, index) => <li key={`${index}-${item}`}>{item}</li>)}</ul>}</div>}
         {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
 
         <div className="mt-8 space-y-5">
@@ -147,6 +198,7 @@ export default function LLMOptimizer() {
                 <label className="text-sm font-medium">Expected cache hit rate (%)<input className={fieldClass} type="number" min="0" max="100" step="1" value={line.cacheHitPercent} onChange={(event) => update(line.id, { cacheHitPercent: Number(event.target.value) })} /><span className="mt-1 block text-xs font-normal text-slate-500">Estimate from provider usage data if available.</span></label>
                 <label className="text-sm font-medium">Cache refreshes per month<input className={fieldClass} type="number" min="0" max={line.requestsPerMonth} step="1" value={line.cacheRefreshesPerMonth} onChange={(event) => update(line.id, { cacheRefreshesPerMonth: Number(event.target.value) })} /><span className="mt-1 block text-xs font-normal text-slate-500">Each refresh writes the repeated prefix once for the non-batch workload.</span></label>
                 <label className="text-sm font-medium">Requests that can wait up to 24 hours (%)<input className={fieldClass} type="number" min="0" max="100" step="1" value={line.batchEligiblePercent} onChange={(event) => update(line.id, { batchEligiblePercent: Number(event.target.value) })} /><span className="mt-1 block text-xs font-normal text-slate-500">{model.batchDiscountPercent ? `Provider batch rate: ${model.batchDiscountPercent}% off eligible requests.` : "No batch rate is included for this provider."}</span></label>
+                <label className="text-sm font-medium">Easy requests that could use a small model (%)<input className={fieldClass} type="number" min="0" max="100" step="1" value={line.routingEligiblePercent} onChange={(event) => update(line.id, { routingEligiblePercent: Number(event.target.value) })} /><span className="mt-1 block text-xs font-normal text-slate-500">Optional routing assumption. Leave at 0 unless you have an easy-request share to test.</span></label>
                 <p className="self-end text-xs leading-5 text-slate-500">{model.cachedInputPerMillion !== undefined ? `Cache-read price: $${model.cachedInputPerMillion} per 1M tokens${model.cacheMinimumPrefixTokens ? ` · minimum stable prefix: ${model.cacheMinimumPrefixTokens} tokens` : ""}.` : "No cache rate is included for this model."}</p>
               </div>
               <p className="mt-5 text-xs leading-5 text-slate-500">List price: ${model.inputPerMillion} per 1M input tokens and ${model.outputPerMillion} per 1M output tokens. <a className="font-semibold text-emerald-800 underline" href={model.pricingUrl} target="_blank" rel="noreferrer">Official pricing source</a>{model.note ? ` · ${model.note}` : ""}</p>
@@ -164,17 +216,21 @@ export default function LLMOptimizer() {
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-800">YOUR ESTIMATE</p>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <div className="rounded-2xl bg-slate-950 p-5 text-white"><p className="text-sm text-slate-300">Estimated monthly API spend</p><p className="mt-2 text-3xl font-bold">{usd(report.currentMonthlyCost)}</p></div>
-            <div className="rounded-2xl bg-emerald-50 p-5"><p className="text-sm text-emerald-900">Estimated annual API spend</p><p className="mt-2 text-3xl font-bold text-emerald-900">{usd(report.currentAnnualCost)}</p></div>
-            <div className="rounded-2xl border border-emerald-200 bg-white p-5"><p className="text-sm text-slate-600">Possible monthly batch savings</p><p className="mt-2 text-3xl font-bold text-emerald-800">{usd(report.batchSavingsMonthly)}</p></div>
-            <div className="rounded-2xl bg-emerald-50 p-5"><p className="text-sm text-emerald-900">Estimated spend after batch</p><p className="mt-2 text-3xl font-bold text-emerald-900">{usd(report.monthlyCostAfterBatch)} / mo</p><p className="mt-1 text-xs text-emerald-800">{usd(report.annualCostAfterBatch)} / year</p></div>
-            <div className="rounded-2xl border border-sky-200 bg-white p-5"><p className="text-sm text-slate-600">Estimated monthly cache savings</p><p className="mt-2 text-3xl font-bold text-sky-800">{usd(report.cacheSavingsMonthly)}</p><p className="mt-1 text-xs text-slate-500">Can be negative when cache writes cost more than reads save.</p></div>
-            <div className="rounded-2xl bg-sky-50 p-5"><p className="text-sm text-sky-900">Estimated spend after batch + cache</p><p className="mt-2 text-3xl font-bold text-sky-900">{usd(report.monthlyCostAfterBatchAndCache)} / mo</p><p className="mt-1 text-xs text-sky-800">{usd(report.annualCostAfterBatchAndCache)} / year</p></div>
+            <div className="rounded-2xl bg-emerald-50 p-5"><p className="text-sm text-emerald-900">Estimated optimized monthly spend</p><p className="mt-2 text-3xl font-bold text-emerald-900">{usd(report.monthlyCostAfterAll)}</p><p className="mt-1 text-xs text-emerald-800">After selected model, routing, batch, cache, and capacity assumptions</p></div>
+            <div className="rounded-2xl border border-emerald-200 bg-white p-5"><p className="text-sm text-slate-600">Possible monthly savings</p><p className="mt-2 text-3xl font-bold text-emerald-800">{usd(report.monthlySavings)}</p></div>
+            <div className="rounded-2xl bg-emerald-50 p-5"><p className="text-sm text-emerald-900">Possible annual savings</p><p className="mt-2 text-3xl font-bold text-emerald-900">{usd(report.annualSavings)}</p></div>
           </div>
-          <p className="mt-4 text-sm leading-6 text-slate-600">Batch and caching are calculated on separate requests to avoid counting the same request for both savings. The cache estimate uses your repeated-prefix share, expected hit rate, and refresh count; it includes model-specific cache-read rates and write premiums where documented. It assumes a repeated prefix meets provider length and matching rules. Google Gemini and Together AI caching, cache storage, retries, taxes, and tool calls are not included.</p>
+          <div className="mt-5 rounded-2xl border border-slate-200 p-4"><h3 className="font-semibold">How the savings stack</h3><p className="mt-1 text-xs leading-5 text-slate-500">Applied in this order to avoid counting the same spend twice: quality-compatible model change → easy-request routing → batch on eligible requests → cache on remaining online traffic → illustrative 20% committed-capacity discount on the remaining amount.</p><div className="mt-3 space-y-2">{[["Model change", report.downgradeSavingsMonthly], ["Routing", report.routingSavingsMonthly], ["Batch", report.batchSavingsMonthly], ["Prompt cache", report.cacheSavingsMonthly], ["Committed capacity (illustrative)", report.committedCapacitySavingsMonthly]].map(([name, value]) => { const amount = Number(value); const width = report.currentMonthlyCost > 0 ? Math.min(100, amount / report.currentMonthlyCost * 100) : 0; return <div key={String(name)} className="grid grid-cols-[9rem_1fr_5rem] items-center gap-3 text-xs"><span className="text-slate-600">{name}</span><span className="h-2 overflow-hidden rounded-full bg-slate-100"><span className="block h-full rounded-full bg-emerald-600" style={{ width: `${Math.max(0, width)}%` }} /></span><span className="text-right font-semibold">{usd(amount)}</span></div>; })}</div><p className="mt-3 text-xs leading-5 text-slate-500">Committed capacity is an assignment scenario using a flat 20% off the remaining spend, not a provider quote. Cache uses the selected model&apos;s rates and only applies to online requests after batch. Google Gemini and Together AI caching, cache storage, retries, taxes, and tool calls are not included.</p></div>
           <div className="mt-6 space-y-4">{report.findings.map((finding, index) => <article key={finding.line.id} className="rounded-2xl border border-slate-200 p-4">
-            <div className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="font-semibold">{index + 1}. {taskNames[finding.line.taskType]} · {finding.model.name}</h3><p className="mt-1 text-xs text-slate-500">{finding.line.requestsPerMonth.toLocaleString()} requests · {finding.line.inputTokensPerRequest.toLocaleString()} input / {finding.line.outputTokensPerRequest.toLocaleString()} output tokens each</p></div><div className="text-right"><p className="text-xs text-slate-500">List-price estimate</p><p className="font-bold">{usd(finding.currentMonthlyCost)} / mo</p><p className="mt-1 text-xs text-emerald-800">{finding.model.batchDiscountPercent ? `${usd(finding.monthlyCostAfterBatch)} after batch · ${usd(finding.batchSavingsMonthly)} possible savings` : "Batch discount not included for this provider"}</p><p className="mt-1 text-xs text-sky-800">{finding.model.cachedInputPerMillion !== undefined ? `${usd(finding.cacheSavingsMonthly)} cache effect · ${usd(finding.monthlyCostAfterBatchAndCache)} after both` : "Cache estimate not available for this model"}</p></div></div>
+            <div className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="font-semibold">{index + 1}. {taskNames[finding.line.taskType]} · Current: {finding.model.name}</h3><p className="mt-1 text-xs text-slate-500">{finding.line.requestsPerMonth.toLocaleString()} requests · {finding.line.inputTokensPerRequest.toLocaleString()} input / {finding.line.outputTokensPerRequest.toLocaleString()} output tokens each</p><p className="mt-2 text-sm text-emerald-800">{finding.recommendedModel ? <>Lowest-priced model matching this task&apos;s selected tier: <strong>{finding.recommendedModel.name}</strong> · {usd(finding.downgradeSavingsMonthly)} estimated monthly reduction before other levers.</> : "No cheaper model in the catalogue matches this quality tier; keep the current model for this estimate."}</p>{finding.line.routingEligiblePercent > 0 && <p className="mt-1 text-xs text-slate-600">Routing assumes {finding.line.routingEligiblePercent}% of requests are easy and can use a small model. Confirm this with representative requests.</p>}</div><div className="text-right"><p className="text-xs text-slate-500">Current list-price estimate</p><p className="font-bold">{usd(finding.currentMonthlyCost)} / mo</p><p className="mt-1 text-xs text-emerald-800">{usd(finding.monthlyCostAfterAll)} after all selected assumptions</p></div></div>
             {finding.lowerCostCandidates.length > 0 && <div className="mt-4"><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Lower-priced models to evaluate</p><ul className="mt-2 grid gap-2 md:grid-cols-3">{finding.lowerCostCandidates.map(({ model: candidate, monthlyCost }) => <li key={candidate.id} className="rounded-xl bg-slate-50 p-3 text-sm"><span className="font-semibold">{candidate.name}</span><span className="mt-1 block text-slate-600">{usd(monthlyCost)} / mo at list price</span>{candidate.qualityEvidence ? <span className="mt-2 block text-xs leading-5 text-slate-600"><a className="font-semibold text-emerald-800 underline" href={candidate.qualityEvidence.url} target="_blank" rel="noreferrer">AA Index score: {candidate.qualityEvidence.score}/100</a> · {candidate.qualityEvidence.effort} effort</span> : <span className="mt-2 block text-xs leading-5 text-slate-500">No matched score in AA Index v5.1</span>}</li>)}</ul><p className="mt-2 text-xs leading-5 text-slate-500">Scores are broad benchmark context, not a prediction for your workload. Tested effort settings vary by model; see <a className="font-semibold text-emerald-800 underline" href="https://artificialanalysis.ai/articles/artificial-analysis-intelligence-index-v5-1" target="_blank" rel="noreferrer">AA Index v5.1 methodology</a> and validate candidates on your own tasks.</p></div>}
           </article>)}</div>
+          <div className="mt-5 rounded-2xl border border-sky-200 bg-sky-50 p-4">
+            <h3 className="font-semibold text-sky-950">Share this estimate</h3>
+            <p className="mt-1 text-sm leading-6 text-sky-900">The link includes your workload numbers and model choices so anyone with it can view the estimate. It does not include your email or company name.</p>
+            <button type="button" onClick={() => setShareLink(`${window.location.origin}/report/${createShareToken(lines)}`)} className="mt-3 rounded-xl border border-sky-300 bg-white px-4 py-2.5 text-sm font-semibold text-sky-950 hover:bg-sky-100">Create public result link</button>
+            {shareLink && <div className="mt-3 flex flex-wrap gap-2"><input aria-label="Public result link" readOnly value={shareLink} className="min-w-0 flex-1 rounded-xl border border-sky-300 bg-white px-3 py-2 text-sm" /><button type="button" onClick={() => void navigator.clipboard.writeText(shareLink)} className="rounded-xl border border-sky-300 bg-white px-3 py-2 text-sm font-semibold text-sky-950">Copy link</button></div>}
+          </div>
           <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950"><strong>Quality check still matters.</strong> A lower token price does not prove another model can do the same job. Test candidates against your own task and quality bar before switching. Batch and cache savings depend on provider rules and your workload assumptions; confirm them with actual usage before changing a production setup.</p>
         </section>}
       </section>

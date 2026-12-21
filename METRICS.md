@@ -2,18 +2,19 @@
 
 ## North Star
 
-**Monthly verified, consented optimization opportunities (MVCO):** the count of completed audits in a month where a user confirms that at least one finding is relevant and voluntarily requests follow-up. This measures usefulness and a legitimate next step for a B2B lead-generation tool. It excludes anonymous opens, unverified estimated savings, and contacts submitted without consent.
+**Monthly verified workload reviews:** completed estimates in a month where the user checks the assumptions and confirms that at least one model or cost lever is worth a real-world test. This is closer to product value than raw visits or AI calls. It is not a claim of realized savings.
 
-## Three input metrics
+## Input metrics
 
-1. **Audit completion rate:** completed audits divided by audit starts. A low rate suggests the form is too long, the plan catalogue is incomplete, or users cannot find invoice details.
-2. **Finding confirmation rate:** users who say at least one finding deserves review divided by completed audits. Segment by rule type (unused seat, same-vendor plan, alternative) to identify bad recommendations.
-3. **Consented follow-up rate:** consented leads divided by completed audits, segmented by savings band. A high rate is not automatically good if users feel pressured or the low-savings path manufactures urgency.
+1. **Estimate completion rate:** completed estimates divided by estimate starts. A low rate can point to a confusing token-count form or an unreliable intake fallback.
+2. **Assumption verification rate:** users who edit or explicitly confirm inferred request/token values divided by completed estimates. This measures whether the output feels understandable and credible.
+3. **Candidate validation intent:** users who say they will test a lower-cost model or routing split divided by completed estimates, segmented by task and quality tier.
+4. **Consented follow-up rate:** optional, if report lead capture is implemented and consented. Do not pressure users with low savings or call an estimate a qualified lead without validation.
 
-## First instrumentation
+## Initial instrumentation plan
 
-Record privacy-minimized events: `audit_started`, `tool_added`, `audit_completed`, `finding_viewed`, `share_created`, `lead_consent_checked`, and `lead_submitted`. Keep email and company fields out of product analytics. Store the audit ID and savings band only where needed to reconcile lead delivery. Measure source, plan, app version, and result band; do not store raw invoices.
+The current app has no analytics instrumentation. If added, record privacy-minimized events such as `estimate_started`, `intake_requested`, `intake_fallback`, `line_added`, `estimate_completed`, `candidate_reviewed`, and `share_created`. Avoid recording raw prompt text, emails, or provider credentials in analytics. Keep AI usage counters separate from product behavior metrics.
 
-## Pivot trigger
+## Pivot and decision rules
 
-After 30 genuine interviews and 100 completed audits, revisit the product if fewer than 5% of completed audits produce a consented follow-up **and** interviews say the recommendations are not actionable. If the completion rate is below 30%, first simplify inputs. If findings are often disputed, fix the rules and source freshness before changing acquisition. These thresholds are initial decision rules, not observed baselines.
+After 30 real workload-owner interviews and 100 completed estimates, review whether users can explain their token assumptions and whether they trust the pricing/quality caveats. If completion is below 30%, simplify inputs first. If more than 20% of interviewed users dispute a price or tier placement, pause acquisition and fix sources or tier reasoning. If fewer than 10% of completed estimates produce a candidate users actually test, interview users about missing quality, latency, or integration information before adding more model rows. These are initial thresholds, not measured baselines.

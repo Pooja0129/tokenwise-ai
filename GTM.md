@@ -1,27 +1,25 @@
 # Go-to-market plan
 
-## Target user
+## Target user and trigger
 
-The first user is a founder or engineering/IT operations lead at a 10–100-person software startup that has added several AI subscriptions quickly. They own renewals or expense reviews, have a small finance function (or none), and do not have time to reconcile seats across developer and research tools. This is narrower than “startups”: it is the person who can export a card statement or admin seat list and make a renewal decision this month.
+The first user is a founder, engineering lead, or platform engineer at a 10–100-person software company that already pays for at least two LLM API providers. They can see cloud or API invoices but do not have reliable per-feature cost attribution, enough time to compare token rates, or a safe way to decide whether routine requests can move to a lower-cost model. This is narrower than “any AI user”: they own a workload or budget and have a real cost review coming up.
 
-## Trigger moment
+The trigger is a monthly invoice surprise, a new production feature, a model launch, or a renewal/usage review. The product should meet them with an inspectable estimate, not a claim that switching models will preserve quality. Its distinctive trust point is to show the inputs, price sources, benchmark context, assumptions, and the need to test representative requests.
 
-The user is most receptive when a renewal notice arrives, a finance lead questions a cluster of SaaS charges, a team expands or contracts, or a manager finds multiple overlapping AI assistants. Search-intent pages should answer practical questions such as “Cursor Teams vs Pro pricing,” “Claude Team minimum seats,” and “how to audit unused AI seats.” Tokenwise should avoid generic claims that one assistant is universally better.
+## First 100 qualified users with no paid budget
 
-## First 100 users with no paid budget
+1. Invite five engineering leads or founders in existing professional circles to review the form using synthetic examples. Ask for feedback on confusing assumptions; do not ask for API keys, production prompts, or confidential traffic data.
+2. Publish one practical guide such as “A worksheet for estimating LLM API spend” with a worked, explicitly illustrative example and links to provider pricing pages.
+3. Share the calculator in communities such as Hacker News Show HN, Indie Hackers, and relevant engineering communities only where their current rules allow product posts. Before posting, contribute to existing token-cost questions with sourced math instead of dropping a promotional link.
+4. Ask Credex’s customer-facing team to share Tokenwise with teams that are comparing model spend or exploring eligible infrastructure credits. Present any Credex conversation as optional and quote-dependent; do not include a discount in the estimate.
+5. Ask each willing reviewer to share one anonymized result with an engineering peer. Track started estimates, completed estimates, verified savings assumptions, and consented follow-ups, not raw visits.
 
-1. Ask five founder/engineering-ops contacts for a 15-minute workflow review and request a redacted AI-tool seat list. Do not ask for invoices or credentials in the first conversation.
-2. Publish a short “AI subscription renewal checklist” and an annotated sample audit on the Credex site or a public GitHub README; mark every sample as illustrative.
-3. Share a useful, non-promotional checklist in relevant communities only where self-promotion is permitted: Hacker News Show HN, Indie Hackers, and focused founder/engineering subreddits. Answer existing renewal and seat-management questions with vendor-source links first.
-4. Ask Credex’s existing customer-facing team to offer the audit as a pre-renewal conversation aid. Provide a clean link and a one-page explanation of the tool's limits.
-5. Invite each interviewee to forward one anonymized audit link to a peer. Track completed audits and qualified conversations, not raw page views.
-
-Target the first month as a learning funnel: 100 qualified visits, 30 audit starts, 15 completed audits, 5 consented leads, and 5 real interviews. These are targets, not achieved results. Stop or revise the message if 30 completed audits produce fewer than 3 consented follow-ups or interviews reveal that the calculator's rules are not trusted.
+For the first 30 days, treat 100 qualified visits, 30 completed estimates, 10 users who validate at least one finding on their own workload, and 5 consented follow-ups as learning targets, not achieved traction. If 30 completed estimates produce fewer than 5 users willing to validate a finding, or if people cannot explain the estimate inputs, pause promotion and improve the intake and result explanations.
 
 ## Distribution advantage
 
-The assignment premise gives Credex a distinctive path: the audit can identify cases where generic seat cleanup is insufficient and the buyer may want discounted infrastructure credits. The tool must present this only as an eligibility conversation, never as a guaranteed discount or as a saving already counted in the result. The product earns trust by saying “you’re spending well” for low-savings audits and still offering an opt-in update.
+The assignment premise gives Credex a possible route from workload review to an infrastructure-credit conversation. Tokenwise can show where a workload might be suitable for evaluation, then let the user request a discussion. Any credit availability, rate, or contract must be confirmed directly with Credex. No discount is counted unless a real quote supports it.
 
 ## Risks and validation
 
-Do not post fabricated testimonials, savings, or interview findings. Confirm communities' current posting rules before launch. The plan needs actual interviews and a Credex owner to approve lead routing and claims; neither is represented as complete in this document.
+The product risks stale model prices, misleading model tiers, and overly optimistic cache/routing assumptions. A public benchmark does not establish a workload-level quality match. The first real user conversations should include engineers who operate production API workloads, and should ask them to validate a sample estimate without sharing secrets. Distribution requires current community posting rules and a Credex owner to approve the handoff. No user interviews, channel conversion, or commercial outcomes are claimed here yet.

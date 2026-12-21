@@ -6,8 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "typecheck": "tsc --noEmit",
     "lint": "eslint src tests next.config.ts eslint.config.mjs",
-    "test": "node --experimental-strip-types --test tests/audit-engine.test.ts"
+    "test": "node --experimental-strip-types --test tests/audit-engine.test.ts tests/llm-cost-engine.test.ts tests/workload-intake-schema.test.ts"
   },
   "dependencies": {
     "next": "16.5.3",
