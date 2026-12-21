@@ -1,52 +1,45 @@
-# Tokenwise AI
+# Tokenwise
 
-Tokenwise is an AI software subscription audit prototype for founders and engineering/operations leads. It compares plan seat costs, flags inactive seats, evaluates lower tiers against declared needs, and presents same-category alternatives as candidates that require human review. It does not audit API token usage or claim that alternatives are equivalent.
+Tokenwise is an early LLM API cost estimator for engineers and founders who want to understand the token cost of their workloads. Enter a model, monthly request volume, and average input/output tokens to calculate a transparent estimate using public USD list prices.
 
-## Run locally
+## Live demo
 
-Use Node.js 24 and npm. From the project folder:
+- Deployed app: [Tokenwise](https://tokenwise-ai-two.vercel.app)
+- Public repository: [GitHub](https://github.com/Pooja0129/tokenwise-ai)
+- Screenshots: add at least three current screenshots before submission.
+- Demo video: add a short walkthrough link before submission.
+
+## Quick start
+
+Requires Node.js 24 and npm.
 
 ```bash
 npm ci
 npm run dev
 ```
 
-Open `http://localhost:3000`. Run `npm test`, `npm run lint`, and `npm run build` before release.
+Open `http://localhost:3000`. The calculator currently works without API keys or a database connection. Its estimate runs deterministically in the browser from the model catalogue in `src/lib/llm-catalogue.ts`.
 
-## Environment setup
+## Environment variables
 
-Copy `.env.example` to `.env.local` and add the secrets needed for the features you intend to run. `.env*` is ignored by Git.
+No environment variables are required for the current workload calculator. Lead storage, transactional email, and plain-English AI intake are not implemented in this current slice.
 
-- Set `NEXT_PUBLIC_SITE_URL` to the public site origin when deploying so social-card image URLs use the correct domain.
+## Decisions
 
-- `ANTHROPIC_API_KEY` enables the optional ~100-word personalized summary. The app falls back to a template on a missing key or API failure.
-- `SUPABASE_URL` and `SUPABASE_SECRET_KEY` enable lead storage. Apply `supabase/schema.sql` first. The older `SUPABASE_SERVICE_ROLE_KEY` is supported as a fallback. Keep either key server-side and out of browser code.
-- `RESEND_API_KEY` and `RESEND_FROM_EMAIL` enable confirmation mail. The sender domain must be verified in Resend.
+1. Use deterministic TypeScript for arithmetic so the same inputs always produce the same estimate.
+2. Show the published model price source next to each selected model so users can check the rate.
+3. Label less expensive models as candidates to evaluate instead of claiming they will meet a user's quality bar.
+4. Save draft inputs in the user's browser, with no account required.
+5. Apply a 50% batch discount only to eligible requests for providers with a published batch rate; leave caching out until cache refresh costs can be modeled.
 
-If Supabase is not configured, lead submissions return a configuration error rather than pretending that a lead was saved. If Resend is not configured, a stored lead is accepted but the app explains that email is unavailable.
+## Current scope and gaps
 
-## Product behavior
+The calculator is the first product slice: manual workload input, monthly/annual list-price cost, a batch savings estimate for supported providers, and a short list of lower-priced candidates. It does not yet calculate model quality fit, prompt caching, routing savings, or committed capacity. Plain-English LLM intake, report persistence and public share URLs, transactional email, abuse protection, complete benchmark citations, and the assignment's remaining evidence documents are still to be completed. Do not present those as implemented.
 
-- The audit uses published US-dollar list prices from [`PRICING_DATA.md`](PRICING_DATA.md); current monthly per-seat amount can be edited to match an invoice.
-- The deterministic engine is in `src/lib/audit-engine.ts`.
-- The optional LLM prompt and fallback behavior are documented in [`PROMPTS.md`](PROMPTS.md).
-- Share URLs contain tool, plan, seat, price, optional renewal date, and estimate inputs, but no company or contact fields. They are encoded, not encrypted; anyone with the URL can read those values. Renewal dates do not trigger reminders.
-- Lead capture requires consent for the requested confirmation; Credex marketing consent is separate and optional. Contact data is stored only server-side. Read [`src/app/privacy/page.tsx`](src/app/privacy/page.tsx) before public launch.
+## Price notes
 
-## Project documents
-
-- [`ARCHITECTURE.md`](ARCHITECTURE.md): system diagram, data flow, choices, scale plan.
-- [`DEVLOG.md`](DEVLOG.md): honest partial log; full seven-day and multi-date history is not complete.
-- [`REFLECTION.md`](REFLECTION.md): draft that needs the owner's truthful self-ratings and review.
-- [`TESTS.md`](TESTS.md): test list and limits.
-- [`PRICING_DATA.md`](PRICING_DATA.md): official sources and check date for every catalogue price.
-- [`GTM.md`](GTM.md), [`UNIT_ECONOMICS.md`](UNIT_ECONOMICS.md), [`LANDING_COPY.md`](LANDING_COPY.md), [`METRICS.md`](METRICS.md): draft entrepreneurial materials.
-- [`CUSTOMER_CONVERSATIONS.md`](CUSTOMER_CONVERSATIONS.md): interview script and blank evidence template; no interviews are claimed complete.
-
-## Decisions and limitations
-
-Calculations use deterministic rules; AI is limited to explanatory text. Alternatives are not assumed equal. Credex credits are not priced in the calculator because no public rate is documented here. Variable usage charges, taxes, negotiated rates, contracts, cancellation terms, and local-currency conversion are not included. The current lead rate limit is in-memory and should be replaced with shared edge/Redis storage before public traffic. See the architecture and privacy documents for launch gaps.
+Prices are USD list-rate snapshots checked on 2026-12-21. They are not quotes. Some providers have time-of-day rates, temporary rates, preview models, or input thresholds, all of which need clearer handling before the final submission. See [`PRICING_SOURCES.md`](PRICING_SOURCES.md).
 
 ## Deployment
 
-The app can be deployed as a Next.js application (for example on Vercel). Configure the environment variables in the host, apply the Supabase schema, verify the Resend sender, and check the production URL and share preview. No public deployment has been performed by this project yet.
+The app is deployed at [tokenwise-ai-two.vercel.app](https://tokenwise-ai-two.vercel.app). Pushes to the connected GitHub `main` branch trigger Vercel deployment. Verify the live workload flow after deploying changes.
