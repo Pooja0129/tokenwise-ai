@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { getModel, getModelsForProvider, PROVIDERS, type ProviderId } from "@/lib/llm-catalogue";
 import { estimateWorkload, type QualityNeed, type TaskType, type WorkloadLine, type WorkloadReport } from "@/lib/llm-cost-engine";
 
-const STORAGE_KEY = "tokenwise-llm-workload-v1";
+const STORAGE_KEY = "tokenwise-llm-workload-v2";
 const initialLine = (): WorkloadLine => ({
   id: "line-1",
   modelId: "gpt-6.2-sol",
@@ -14,6 +14,9 @@ const initialLine = (): WorkloadLine => ({
   outputTokensPerRequest: 400,
   taskType: "chat",
   qualityNeed: "good-enough",
+  repeatedPrefixPercent: 75,
+  cacheHitPercent: 70,
+  cacheRefreshesPerMonth: 30,
   batchEligiblePercent: 20,
 });
 
@@ -29,6 +32,9 @@ function validStoredLines(value: unknown): value is WorkloadLine[] {
       && Number.isSafeInteger(line.outputTokensPerRequest)
       && typeof line.taskType === "string"
       && typeof line.qualityNeed === "string"
+      && typeof line.repeatedPrefixPercent === "number"
+      && typeof line.cacheHitPercent === "number"
+      && Number.isSafeInteger(line.cacheRefreshesPerMonth)
       && typeof line.batchEligiblePercent === "number";
   });
 }
@@ -137,7 +143,11 @@ export default function LLMOptimizer() {
                 <label className="text-sm font-medium">Quality requirement<select className={fieldClass} value={line.qualityNeed} onChange={(event) => update(line.id, { qualityNeed: event.target.value as QualityNeed })}>
                   {Object.entries(qualityNames).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
                 </select></label>
+                <label className="text-sm font-medium">Stable repeated input prefix (%)<input className={fieldClass} type="number" min="0" max="100" step="1" value={line.repeatedPrefixPercent} onChange={(event) => update(line.id, { repeatedPrefixPercent: Number(event.target.value) })} /><span className="mt-1 block text-xs font-normal text-slate-500">Share of input tokens that stay identical across requests.</span></label>
+                <label className="text-sm font-medium">Expected cache hit rate (%)<input className={fieldClass} type="number" min="0" max="100" step="1" value={line.cacheHitPercent} onChange={(event) => update(line.id, { cacheHitPercent: Number(event.target.value) })} /><span className="mt-1 block text-xs font-normal text-slate-500">Estimate from provider usage data if available.</span></label>
+                <label className="text-sm font-medium">Cache refreshes per month<input className={fieldClass} type="number" min="0" max={line.requestsPerMonth} step="1" value={line.cacheRefreshesPerMonth} onChange={(event) => update(line.id, { cacheRefreshesPerMonth: Number(event.target.value) })} /><span className="mt-1 block text-xs font-normal text-slate-500">Each refresh writes the repeated prefix once for the non-batch workload.</span></label>
                 <label className="text-sm font-medium">Requests that can wait up to 24 hours (%)<input className={fieldClass} type="number" min="0" max="100" step="1" value={line.batchEligiblePercent} onChange={(event) => update(line.id, { batchEligiblePercent: Number(event.target.value) })} /><span className="mt-1 block text-xs font-normal text-slate-500">{model.batchDiscountPercent ? `Provider batch rate: ${model.batchDiscountPercent}% off eligible requests.` : "No batch rate is included for this provider."}</span></label>
+                <p className="self-end text-xs leading-5 text-slate-500">{model.cachedInputPerMillion !== undefined ? `Cache-read price: $${model.cachedInputPerMillion} per 1M tokens${model.cacheMinimumPrefixTokens ? ` · minimum stable prefix: ${model.cacheMinimumPrefixTokens} tokens` : ""}.` : "No cache rate is included for this model."}</p>
               </div>
               <p className="mt-5 text-xs leading-5 text-slate-500">List price: ${model.inputPerMillion} per 1M input tokens and ${model.outputPerMillion} per 1M output tokens. <a className="font-semibold text-emerald-800 underline" href={model.pricingUrl} target="_blank" rel="noreferrer">Official pricing source</a>{model.note ? ` · ${model.note}` : ""}</p>
             </article>;
@@ -157,13 +167,15 @@ export default function LLMOptimizer() {
             <div className="rounded-2xl bg-emerald-50 p-5"><p className="text-sm text-emerald-900">Estimated annual API spend</p><p className="mt-2 text-3xl font-bold text-emerald-900">{usd(report.currentAnnualCost)}</p></div>
             <div className="rounded-2xl border border-emerald-200 bg-white p-5"><p className="text-sm text-slate-600">Possible monthly batch savings</p><p className="mt-2 text-3xl font-bold text-emerald-800">{usd(report.batchSavingsMonthly)}</p></div>
             <div className="rounded-2xl bg-emerald-50 p-5"><p className="text-sm text-emerald-900">Estimated spend after batch</p><p className="mt-2 text-3xl font-bold text-emerald-900">{usd(report.monthlyCostAfterBatch)} / mo</p><p className="mt-1 text-xs text-emerald-800">{usd(report.annualCostAfterBatch)} / year</p></div>
+            <div className="rounded-2xl border border-sky-200 bg-white p-5"><p className="text-sm text-slate-600">Estimated monthly cache savings</p><p className="mt-2 text-3xl font-bold text-sky-800">{usd(report.cacheSavingsMonthly)}</p><p className="mt-1 text-xs text-slate-500">Can be negative when cache writes cost more than reads save.</p></div>
+            <div className="rounded-2xl bg-sky-50 p-5"><p className="text-sm text-sky-900">Estimated spend after batch + cache</p><p className="mt-2 text-3xl font-bold text-sky-900">{usd(report.monthlyCostAfterBatchAndCache)} / mo</p><p className="mt-1 text-xs text-sky-800">{usd(report.annualCostAfterBatchAndCache)} / year</p></div>
           </div>
-          <p className="mt-4 text-sm leading-6 text-slate-600">The batch estimate applies the provider’s published batch rate to the share of requests you marked as eligible. It assumes those jobs can wait up to 24 hours. It does not model retries, taxes, tool calls, or caching.</p>
+          <p className="mt-4 text-sm leading-6 text-slate-600">Batch and caching are calculated on separate requests to avoid counting the same request for both savings. The cache estimate uses your repeated-prefix share, expected hit rate, and refresh count; it includes model-specific cache-read rates and write premiums where documented. It assumes a repeated prefix meets provider length and matching rules. Google Gemini and Together AI caching, cache storage, retries, taxes, and tool calls are not included.</p>
           <div className="mt-6 space-y-4">{report.findings.map((finding, index) => <article key={finding.line.id} className="rounded-2xl border border-slate-200 p-4">
-            <div className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="font-semibold">{index + 1}. {taskNames[finding.line.taskType]} · {finding.model.name}</h3><p className="mt-1 text-xs text-slate-500">{finding.line.requestsPerMonth.toLocaleString()} requests · {finding.line.inputTokensPerRequest.toLocaleString()} input / {finding.line.outputTokensPerRequest.toLocaleString()} output tokens each</p></div><div className="text-right"><p className="text-xs text-slate-500">List-price estimate</p><p className="font-bold">{usd(finding.currentMonthlyCost)} / mo</p><p className="mt-1 text-xs text-emerald-800">{finding.model.batchDiscountPercent ? `${usd(finding.monthlyCostAfterBatch)} after batch · ${usd(finding.batchSavingsMonthly)} possible savings` : "Batch discount not included for this provider"}</p></div></div>
+            <div className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="font-semibold">{index + 1}. {taskNames[finding.line.taskType]} · {finding.model.name}</h3><p className="mt-1 text-xs text-slate-500">{finding.line.requestsPerMonth.toLocaleString()} requests · {finding.line.inputTokensPerRequest.toLocaleString()} input / {finding.line.outputTokensPerRequest.toLocaleString()} output tokens each</p></div><div className="text-right"><p className="text-xs text-slate-500">List-price estimate</p><p className="font-bold">{usd(finding.currentMonthlyCost)} / mo</p><p className="mt-1 text-xs text-emerald-800">{finding.model.batchDiscountPercent ? `${usd(finding.monthlyCostAfterBatch)} after batch · ${usd(finding.batchSavingsMonthly)} possible savings` : "Batch discount not included for this provider"}</p><p className="mt-1 text-xs text-sky-800">{finding.model.cachedInputPerMillion !== undefined ? `${usd(finding.cacheSavingsMonthly)} cache effect · ${usd(finding.monthlyCostAfterBatchAndCache)} after both` : "Cache estimate not available for this model"}</p></div></div>
             {finding.lowerCostCandidates.length > 0 && <div className="mt-4"><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Lower-priced models to evaluate</p><ul className="mt-2 grid gap-2 md:grid-cols-3">{finding.lowerCostCandidates.map(({ model: candidate, monthlyCost }) => <li key={candidate.id} className="rounded-xl bg-slate-50 p-3 text-sm"><span className="font-semibold">{candidate.name}</span><span className="mt-1 block text-slate-600">{usd(monthlyCost)} / mo at list price</span></li>)}</ul></div>}
           </article>)}</div>
-          <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950"><strong>Quality check still matters.</strong> A lower token price does not prove another model can do the same job. Test candidates against your own task and quality bar before switching. Batch savings are estimates and depend on the provider’s current batch rules; caching is not included yet.</p>
+          <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950"><strong>Quality check still matters.</strong> A lower token price does not prove another model can do the same job. Test candidates against your own task and quality bar before switching. Batch and cache savings depend on provider rules and your workload assumptions; confirm them with actual usage before changing a production setup.</p>
         </section>}
       </section>
       <footer className="border-t border-slate-200 bg-white px-5 py-6 text-center text-xs text-slate-500">Tokenwise · LLM API workload cost estimate · Verify current provider pricing before making a change.</footer>
