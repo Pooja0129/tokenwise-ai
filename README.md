@@ -34,7 +34,7 @@ No environment variables are required for the current workload calculator. Lead 
 
 ## Current scope and gaps
 
-The calculator is the first product slice: manual workload input, monthly/annual list-price cost, batch and prompt-cache estimates for selected providers, and a short list of lower-priced candidates. It does not yet calculate model quality fit, routing savings, or committed capacity. Plain-English LLM intake, report persistence and public share URLs, transactional email, abuse protection, complete benchmark citations, and the assignment's remaining evidence documents are still to be completed. Do not present those as implemented.
+The calculator is the first product slice: manual workload input, monthly/annual list-price cost, batch and prompt-cache estimates for selected providers, and a short list of lower-priced candidates. It does not calculate workload-specific model quality fit, routing savings, or committed capacity. Plain-English LLM intake, report persistence and public share URLs, transactional email, abuse protection, and the assignment's remaining evidence documents are still to be completed. Do not present those as implemented. Where an exact model match is available, alternatives include Artificial Analysis Intelligence Index v5.1 context; this does not establish that the model meets a user's quality bar. See [`QUALITY_SOURCES.md`](QUALITY_SOURCES.md).
 
 ## Price notes
 
