@@ -32,6 +32,10 @@ The user can describe workloads in plain English and review editable fields befo
 
 The intake limits descriptions to 6,000 characters, responses to 1,200 output tokens, requests to 8 per IP per hour, and total calls to 50 per UTC day through an atomic Supabase counter. There is no API call if the global budget service is missing or unavailable. The daily request cap is designed to keep the fixed GPT-6.2 Sol example below the assignment's $5/day ceiling at the listed prices; recheck pricing before changing the intake model or limits.
 
+## Estimate email setup
+
+The results page can store a consented estimate request and send a receipt through Resend. Run `supabase/workload-leads.sql` in Supabase, then configure `RESEND_API_KEY` and a verified `RESEND_FROM_EMAIL` in Vercel. `SUPABASE_URL` and the server-only `SUPABASE_SECRET_KEY` are also required. The email confirms the request; it does not verify ownership of the email address. The optional Credex marketing checkbox is separate from the required estimate-confirmation consent. Until Resend is configured, the request can be stored but no email is sent.
+
 ## Decisions and trade-offs
 
 1. Keep all cost calculations deterministic; use the LLM only to turn a description into fields for review.
@@ -55,7 +59,7 @@ The intake limits descriptions to 6,000 characters, responses to 1,200 output to
 
 Price estimates use the local USD catalogue; the app does not read provider usage or invoices. Quality tiers and routing percentages are assumptions that need evaluation on representative requests. Caching and batch behavior may vary by provider, region, and workload. The committed-capacity figure is an illustrative flat 20% scenario, not a quote.
 
-Lead capture, email delivery, saved server-side reports, and unique shareable result URLs are not yet implemented in this estimator. Add three current screenshots, a short walkthrough video, the remaining honest work-log entries, completed reflection, and three real customer conversations before treating the submission as complete. No interview content or hours should be invented.
+Estimate lead capture and email receipt are implemented but require the Supabase table and Resend environment variables above. The email is a receipt, not an email-ownership verification flow. The estimator creates a public result URL by encoding workload inputs in the link; anyone with the link can view those inputs and the estimate. The report is not saved server-side, and the share link contains no email or company name. Dynamic Open Graph images are generated from the shared report. Add three current screenshots, a short walkthrough video, the remaining honest work-log entries, completed reflection, and three real customer conversations before treating the submission as complete. No interview content or hours should be invented.
 
 ## Checks
 

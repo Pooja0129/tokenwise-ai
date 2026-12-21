@@ -25,10 +25,10 @@ Hours were not tracked for the earlier entries; this is stated honestly rather t
 
 ## Day 4 — 2026-12-21
 **Hours worked:** Not recorded
-**Shipped today:** Added benchmark context to lower-priced alternatives, reviewed the PDF checklist, and began closing the gaps with model-tier filtering, routing/capacity calculations, OpenAI intake with validation, tests, and updated documentation.
-**Learned:** The quality dropdown must affect alternatives, and cost levers must be applied in a stated order to avoid double-counting.
-**Stuck on:** The public app still needs final deployment verification, a share/email flow, screenshots/video, real workload-owner interviews, and complete owner-authored reflection.
-**Tomorrow:** Finish and verify the implementable requirements; ask workload owners for real feedback without inventing interviews.
+**Shipped today:** Added benchmark context to lower-priced alternatives, task-tier filtering, routing/capacity calculations, optional OpenAI intake with validation, automated tests, public result links, dynamic Open Graph images, and a consented estimate-request form with private Supabase storage and optional Resend receipt. Confirmed the live calculator and shared report render on Vercel; the newest email flow is local pending SQL/environment setup and deployment.
+**Learned:** The quality dropdown must affect alternatives, cost levers must be applied in a stated order to avoid double-counting, and public share links need clear disclosure of the workload details they expose.
+**Stuck on:** The live AI intake has not been exercised with the project’s OpenAI key. The new lead/email flow needs its Supabase SQL and Resend sender configuration, then deployment verification. Screenshots/video, real workload-owner interviews, complete owner-authored reflection, and the required multi-day work-log entries remain outstanding.
+**Tomorrow:** Configure and verify the AI/email paths if credentials and sender setup are available; gather genuine workload-owner feedback; complete only the work-log and reflection details I can truthfully report.
 
 ## Day 5 — not yet logged
 

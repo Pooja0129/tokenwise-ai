@@ -69,6 +69,14 @@ export default function LLMOptimizer() {
   const [intakeBusy, setIntakeBusy] = useState(false);
   const [intakeReview, setIntakeReview] = useState<string[]>([]);
   const [shareLink, setShareLink] = useState("");
+  const [leadEmail, setLeadEmail] = useState("");
+  const [leadCompany, setLeadCompany] = useState("");
+  const [leadRole, setLeadRole] = useState("");
+  const [leadTeamSize, setLeadTeamSize] = useState("");
+  const [leadConsent, setLeadConsent] = useState(false);
+  const [leadMarketing, setLeadMarketing] = useState(false);
+  const [leadBusy, setLeadBusy] = useState(false);
+  const [leadStatus, setLeadStatus] = useState("");
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -139,6 +147,41 @@ export default function LLMOptimizer() {
       setError(cause instanceof Error ? cause.message : "ChatGPT intake is unavailable. Continue with the manual form.");
     } finally {
       setIntakeBusy(false);
+    }
+  }
+
+  async function requestEstimateEmail(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!report || !leadConsent) return;
+    setLeadBusy(true);
+    setLeadStatus("");
+    try {
+      const response = await fetch("/api/workload-leads", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          email: leadEmail,
+          company: leadCompany,
+          role: leadRole,
+          teamSize: leadTeamSize,
+          lines,
+          storageConsent: leadConsent,
+          marketingConsent: leadMarketing,
+        }),
+      });
+      const result: unknown = await response.json();
+      const record = result && typeof result === "object" ? result as { success?: unknown; emailSent?: unknown; error?: unknown } : {};
+      if (!response.ok || record.success !== true) {
+        setLeadStatus(typeof record.error === "string" ? record.error : "We could not save your request. Please try again.");
+      } else if (record.emailSent === true) {
+        setLeadStatus("Your request is saved and a confirmation email is on its way.");
+      } else {
+        setLeadStatus("Your request is saved, but email delivery is not configured yet.");
+      }
+    } catch {
+      setLeadStatus("We could not reach the email service. Please try again later.");
+    } finally {
+      setLeadBusy(false);
     }
   }
 
@@ -231,6 +274,20 @@ export default function LLMOptimizer() {
             <button type="button" onClick={() => setShareLink(`${window.location.origin}/report/${createShareToken(lines)}`)} className="mt-3 rounded-xl border border-sky-300 bg-white px-4 py-2.5 text-sm font-semibold text-sky-950 hover:bg-sky-100">Create public result link</button>
             {shareLink && <div className="mt-3 flex flex-wrap gap-2"><input aria-label="Public result link" readOnly value={shareLink} className="min-w-0 flex-1 rounded-xl border border-sky-300 bg-white px-3 py-2 text-sm" /><button type="button" onClick={() => void navigator.clipboard.writeText(shareLink)} className="rounded-xl border border-sky-300 bg-white px-3 py-2 text-sm font-semibold text-sky-950">Copy link</button></div>}
           </div>
+          <form onSubmit={requestEstimateEmail} className="mt-5 rounded-2xl border border-slate-200 p-4">
+            <h3 className="font-semibold">{report.monthlySavings >= 1000 ? "Request a Credex review" : "Get an email copy of this estimate"}</h3>
+            <p className="mt-1 text-sm leading-6 text-slate-600">We’ll store the contact and estimate details to handle your request. The confirmation email is a receipt; it does not verify ownership of the email address.</p>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <label className="text-sm font-medium">Email<input required type="email" maxLength={254} autoComplete="email" value={leadEmail} onChange={(event) => setLeadEmail(event.target.value)} className={fieldClass} /></label>
+              <label className="text-sm font-medium">Company (optional)<input maxLength={120} value={leadCompany} onChange={(event) => setLeadCompany(event.target.value)} className={fieldClass} /></label>
+              <label className="text-sm font-medium">Role (optional)<input maxLength={80} value={leadRole} onChange={(event) => setLeadRole(event.target.value)} className={fieldClass} /></label>
+              <label className="text-sm font-medium">Team size (optional)<select value={leadTeamSize} onChange={(event) => setLeadTeamSize(event.target.value)} className={fieldClass}><option value="">Select range</option><option value="1-5">1–5</option><option value="6-20">6–20</option><option value="21-50">21–50</option><option value="51-200">51–200</option><option value="201+">201+</option></select></label>
+            </div>
+            <label className="mt-4 flex items-start gap-2 text-sm leading-5 text-slate-700"><input type="checkbox" required checked={leadConsent} onChange={(event) => setLeadConsent(event.target.checked)} className="mt-1" /><span>I agree that Tokenwise stores my contact details and estimate totals to send this requested confirmation. <Link href="/privacy" className="underline">Privacy details</Link></span></label>
+            <label className="mt-3 flex items-start gap-2 text-sm leading-5 text-slate-700"><input type="checkbox" checked={leadMarketing} onChange={(event) => setLeadMarketing(event.target.checked)} className="mt-1" /><span>Optional: I agree to occasional Credex emails about savings opportunities and product updates. This is separate from the estimate confirmation.</span></label>
+            <button type="submit" disabled={leadBusy || !leadConsent} className="mt-4 w-full rounded-xl bg-slate-950 px-4 py-3 text-sm font-semibold text-white hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-50">{leadBusy ? "Sending request…" : "Send confirmation"}</button>
+            {leadStatus && <p role="status" className="mt-3 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">{leadStatus}</p>}
+          </form>
           <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950"><strong>Quality check still matters.</strong> A lower token price does not prove another model can do the same job. Test candidates against your own task and quality bar before switching. Batch and cache savings depend on provider rules and your workload assumptions; confirm them with actual usage before changing a production setup.</p>
         </section>}
       </section>
