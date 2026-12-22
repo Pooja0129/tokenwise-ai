@@ -70,3 +70,26 @@ npm run build
 ```
 
 GitHub Actions runs lint, tests, and build on pushes to `main` and pull requests. Before submission, confirm the remote run is green and verify the deployed Lighthouse mobile scores: Performance at least 85, Accessibility at least 90, and Best Practices at least 90.
+## 📸 Application Screenshots
+
+### Landing Page
+![Landing Page](public/Screenshots/landing-page.png)
+
+### Workload Configuration
+![Workload Configuration](public/Screenshots/workload-configuration.png)
+
+### Cost Estimation
+![Cost Estimation](public/Screenshots/cost-estimation.png)
+
+### Model Recommendations
+![Model Recommendations](public/Screenshots/model-recommendations.png)
+
+### Multi-Workload Optimization
+![Multi-Workload Optimization](public/Screenshots/multi-workload-optimization.png)
+
+
+## 🎥 Project Demo
+
+Watch the complete TokenWise AI demonstration:
+
+[▶ Watch TokenWise AI Demo](https://drive.google.com/file/d/1jv-GHD8cHjIUeGJ4dZbwXAx75-oKKOHw/view?usp=drive_link)
